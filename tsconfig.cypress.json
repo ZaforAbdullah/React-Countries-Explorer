@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    /* Override for Cypress/Webpack */
+    "target": "ES2020",
+    "lib": ["ES2020"],
+    "module": "esnext",
+    "moduleResolution": "node",
+
+    /* Test environment types */
+    "types": ["node", "jest"],
+
+    /* Test files often have unused vars */
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["cypress/**/*.ts", "cypress/**/*.tsx", "cypress.config.ts"]
+}

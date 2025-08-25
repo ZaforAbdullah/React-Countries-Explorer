@@ -1,0 +1,118 @@
+import React from 'react'
+import { useParams, Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { Button } from '@/components/ui/button'
+import { ArrowLeftIcon } from '@radix-ui/react-icons'
+import { useCountry, useBorderCountries } from '@/features/countries/hooks/useCountries'
+import useDarkMode from '@/hooks/useDarkMode'
+import LoadingSpinner from '@/components/ui/LoadingSpinner'
+
+const DetailRow = React.memo(({ label, value }: { label: string; value: React.ReactNode }) => {
+  return (
+    <div className="flex flex-wrap gap-2 text-sm mb-1">
+      <span className="font-semibold">{label}:</span>
+      <span className="text-foreground">{value}</span>
+    </div>
+  )
+})
+
+export default function CountryDetailsPage() {
+  const [darkMode] = useDarkMode()
+  const { code } = useParams<{ code: string }>()
+  const { data: country, isLoading, isError } = useCountry(code)
+  const { data: borderCountries, isLoading: bordersLoading } = useBorderCountries(country?.borders)
+
+  if (isLoading) return <LoadingSpinner />
+
+  if (isError || !country)
+    return <div className="text-center mt-10 text-red-500">Country not found.</div>
+
+  const formattedPopulation = new Intl.NumberFormat().format(country.population)
+  const formattedLanguages = country.languages ? Object.values(country.languages).join(', ') : 'N/A'
+  const formattedCurrencies = country.currencies
+    ? Object.values(country.currencies)
+        .map((c) => `${c.name} (${c.symbol || ''})`)
+        .join(', ')
+    : 'N/A'
+
+  return (
+    <div className={darkMode ? 'dark' : ''}>
+      <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <Link to="/" className="inline-block mb-6">
+            <Button
+              variant="secondary"
+              size="icon"
+              className="flex items-center justify-center"
+              aria-label="Go back"
+              data-testid="back-button"
+            >
+              <ArrowLeftIcon className="size-5" />
+            </Button>
+          </Link>
+
+          <motion.div
+            key={code}
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -16 }}
+            transition={{ duration: 0.3 }}
+            className="flex flex-col md:flex-row gap-8"
+          >
+            <div className="w-full md:w-1/2">
+              <img
+                src={country.flags.svg}
+                alt={country.name.official}
+                className="w-full h-auto max-h-[320px] object-contain rounded"
+                loading="lazy"
+              />
+            </div>
+
+            <div className="flex-1">
+              <h1 className="text-xl sm:text-3xl md:text-2xl font-bold mb-4 sm:mb-6">
+                {country.name.official}
+              </h1>
+
+              <div className="space-y-1 text-sm">
+                <DetailRow label="Common Name" value={country.name.common} />
+                <DetailRow label="Region" value={country.region} />
+                <DetailRow label="Subregion" value={country.subregion || 'N/A'} />
+                <DetailRow label="Capital" value={country.capital?.join(', ') || 'N/A'} />
+                <DetailRow label="Population" value={formattedPopulation || 'N/A'} />
+                <DetailRow label="Languages" value={formattedLanguages} />
+                <DetailRow label="Currencies" value={formattedCurrencies} />
+                <DetailRow
+                  label="Border Countries"
+                  value={
+                    bordersLoading ? (
+                      <div className="flex gap-2">
+                        {Array.from({ length: 3 }).map((_, idx) => (
+                          <div key={idx} className="h-8 w-20 rounded bg-muted animate-pulse" />
+                        ))}
+                      </div>
+                    ) : (borderCountries?.length ?? 0) > 0 ? (
+                      <div data-testid="border-countries" className="flex flex-wrap gap-2">
+                        {borderCountries?.map((border) => (
+                          <Link
+                            to={`/country/${border.cca3}`}
+                            key={border.cca3}
+                            data-testid={`border-country-${border.cca3}`}
+                            className="px-3 rounded-full bg-muted hover:bg-muted/80 text-sm font-medium transition-colors"
+                          >
+                            {border.name.common}
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      'None'
+                    )
+                  }
+                />
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  )
+}
